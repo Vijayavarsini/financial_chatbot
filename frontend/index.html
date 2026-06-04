@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FinCopilot — Financial Research Copilot</title>
+    <meta name="description"
+        content="AI-powered financial research dashboard with sentiment analysis, risk assessment, and trading signals.">
+    <link rel="icon"
+        href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='75' font-size='75'>📊</text></svg>">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body data-theme="dark">
+
+    <!-- ═══════════════════ SIDEBAR ═══════════════════ -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-logo">
+            <h1>📊 FinCopilot</h1>
+            <p>Financial Research AI</p>
+        </div>
+        <nav class="sidebar-nav">
+            <div class="sidebar-section">
+                <div class="sidebar-section-title">Analytics</div>
+                <div class="nav-item active" data-view="dashboard" id="nav-dashboard">
+                    <i class="fas fa-chart-pie"></i> Dashboard
+                </div>
+                <div class="nav-item" data-view="upload" id="nav-upload">
+                    <i class="fas fa-file-alt"></i> Document Analysis
+                </div>
+                <div class="nav-item" data-view="stock" id="nav-stock">
+                    <i class="fas fa-chart-line"></i> Stock Analysis
+                </div>
+            </div>
+            <div class="sidebar-section">
+                <div class="sidebar-section-title">Tools</div>
+                <div class="nav-item" data-view="chat" id="nav-chat">
+                    <i class="fas fa-robot"></i> Chat Assistant
+                </div>
+                <div class="nav-item" data-view="export" id="nav-export">
+                    <i class="fas fa-download"></i> Export Reports
+                </div>
+            </div>
+        </nav>
+        <div class="sidebar-footer">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span>v2.0 Pro</span>
+                <button class="btn btn-ghost btn-sm" id="themeToggleSidebar" title="Toggle theme">
+                    <i class="fas fa-moon" id="themeIconSidebar"></i>
+                </button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ═══════════════════ TOPBAR ═══════════════════ -->
+    <header class="topbar" id="topbar">
+        <div class="topbar-left">
+            <button class="hamburger" id="hamburger"><i class="fas fa-bars"></i></button>
+            <span class="topbar-title" id="pageTitle">Dashboard</span>
+        </div>
+        <div class="topbar-right">
+            <div class="status-badge" id="statusBadge">
+                <span class="dot"></span> Ready
+            </div>
+            <button class="btn btn-ghost btn-sm" id="topUploadBtn" title="Quick upload">
+                <i class="fas fa-upload"></i> Upload
+            </button>
+            <button class="btn btn-ghost btn-sm hidden" id="topExportPdf" title="Export PDF">
+                <i class="fas fa-file-pdf"></i>
+            </button>
+            <button class="btn btn-ghost btn-sm hidden" id="topExportCsv" title="Export CSV">
+                <i class="fas fa-file-csv"></i>
+            </button>
+            <button class="btn btn-ghost btn-sm" id="themeToggle" title="Toggle theme">
+                <i class="fas fa-moon" id="themeIcon"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- ═══════════════════ MAIN CONTENT ═══════════════════ -->
+    <div class="main-wrapper" id="mainWrapper">
+        <div class="main-content">
+
+            <!-- ── VIEW: DASHBOARD ────────────────────────────── -->
+            <section class="view active" id="view-dashboard">
+                <!-- Welcome state (shown when no data) -->
+                <div id="welcomeState">
+                    <div class="welcome-card">
+                        <div style="font-size:3rem;margin-bottom:16px;">📊</div>
+                        <h2>Financial Research Copilot</h2>
+                        <p>Upload a financial document or paste text to begin AI-powered analysis. Get sentiment
+                            insights, risk assessment, and trading signals in seconds.</p>
+                        <div style="margin-top:24px;display:flex;gap:12px;justify-content:center;">
+                            <button class="btn btn-primary" id="welcomeUploadBtn"><i class="fas fa-file-alt"></i>
+                                Analyze Document</button>
+                            <button class="btn btn-ghost" id="welcomeStockBtn"><i class="fas fa-chart-line"></i> Stock
+                                Analysis</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Results state (shown after analysis) -->
+                <div id="resultsState" class="hidden">
+                    <!-- Disclaimers -->
+                    <div id="disclaimersArea"></div>
+
+                    <!-- KPI Strip -->
+                    <div class="kpi-grid" id="kpiGrid">
+                        <div class="kpi-card">
+                            <div class="kpi-label">Sentiment</div>
+                            <div class="kpi-value neutral" id="kpiSentiment">—</div>
+                            <div class="kpi-sub" id="kpiSentimentSub">Waiting for analysis</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-label">Risk Level</div>
+                            <div class="kpi-value neutral" id="kpiRisk">—</div>
+                            <div class="kpi-sub" id="kpiRiskSub">No data</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-label">Signal</div>
+                            <div class="kpi-value neutral" id="kpiSignal">—</div>
+                            <div class="kpi-sub" id="kpiSignalSub">No signal</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-label">Confidence</div>
+                            <div class="kpi-value accent" id="kpiConfidence">—</div>
+                            <div class="kpi-sub" id="kpiConfidenceSub">No data</div>
+                        </div>
+                    </div>
+
+                    <!-- Main Grid -->
+                    <div class="dashboard-grid">
+                        <!-- Executive Summary -->
+                        <div class="card grid-half" id="summaryCard">
+                            <div class="card-header">
+                                <span class="card-title"><i class="fas fa-file-alt" style="margin-right:6px;"></i>
+                                    Executive Summary</span>
+                            </div>
+                            <div id="summaryContent"
+                                style="font-size:0.85rem;line-height:1.8;color:var(--text-secondary);"></div>
+                        </div>
+
+                        <!-- Final Recommendation (Hero) -->
+                        <div class="card grid-half rec-card hold" id="recCard">
+                            <div class="card-header">
+                                <span class="card-title"><i class="fas fa-bullseye" style="margin-right:6px;"></i>
+                                    Recommendation</span>
+                            </div>
+                            <div id="recommendationContent"></div>
+                        </div>
+
+                        <!-- Combined Insight -->
+                        <div class="card grid-full" id="combinedInsightCard">
+                            <div class="card-header">
+                                <span class="card-title"><i class="fas fa-brain" style="margin-right:6px;"></i>
+                                    Combined Insight</span>
+                                <button class="btn btn-ghost btn-sm" id="toggleCombinedEvidence"><i class="fas fa-chevron-down"></i></button>
+                            </div>
+                            <div id="combinedInsightContent"></div>
+                            <div id="combinedEvidenceContent" class="hidden" style="margin-top:12px;"></div>
+                        </div>
+
+                        <!-- Sentiment & Emotions -->
+                        <div class="card grid-half">
+                            <div class="card-header">
+                                <span class="card-title"><i class="fas fa-face-smile" style="margin-right:6px;"></i>
+                                    Sentiment & Emotions</span>
+                            </div>
+                            <div id="sentimentContent"></div>
+                            <div style="margin-top:16px;" id="emotionContent"></div>
+                        </div>
+
+                        <!-- Risk Analysis -->
+                        <div class="card grid-half">
+                            <div class="card-header">
+                                <span class="card-title"><i class="fas fa-shield-halved" style="margin-right:6px;"></i>
+                                    Risk Analysis</span>
+                            </div>
+                            <div id="riskContent"></div>
+                        </div>
+
+                        <!-- Charts Row -->
+                        <div class="card grid-full">
+                            <div class="card-header">
+                                <span class="card-title"><i class="fas fa-chart-area" style="margin-right:6px;"></i>
+                                    Visualization Dashboard</span>
+                            </div>
+                            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;" id="chartsGrid">
+                                <div>
+                                    <div
+                                        style="font-size:0.72rem;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px;">
+                                        Emotion Distribution</div>
+                                    <div style="height:220px;"><canvas id="sentimentChart"></canvas></div>
+                                </div>
+                                <div>
+                                    <div
+                                        style="font-size:0.72rem;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px;">
+                                        Signal Radar</div>
+                                    <div style="height:220px;"><canvas id="technicalChart"></canvas></div>
+                                </div>
+                                <div>
+                                    <div
+                                        style="font-size:0.72rem;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px;">
+                                        Emotion Timeline</div>
+                                    <div style="height:220px;"><canvas id="emotionTimelineChart"></canvas></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Stock Chart (hidden until stock data) -->
+                        <div class="card grid-full hidden" id="stockChartCard">
+                            <div class="card-header">
+                                <span class="card-title"><i class="fas fa-chart-candlestick"
+                                        style="margin-right:6px;"></i> Stock Price & Indicators</span>
+                            </div>
+                            <div id="plotlyChartContainer" style="min-height:450px;"></div>
+                        </div>
+
+                        <!-- Technical Indicators -->
+                        <div class="card grid-half">
+                            <div class="card-header">
+                                <span class="card-title"><i class="fas fa-gauge-high" style="margin-right:6px;"></i>
+                                    Technical Indicators</span>
+                            </div>
+                            <div id="technicalContent"></div>
+                        </div>
+
+                        <!-- Confidence & Verification -->
+                        <div class="card grid-half">
+                            <div class="card-header">
+                                <span class="card-title"><i class="fas fa-check-double" style="margin-right:6px;"></i>
+                                    Confidence & Verification</span>
+                            </div>
+                            <div id="confidenceContent"></div>
+                            <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border);"
+                                id="verificationContent"></div>
+                        </div>
+
+                        <!-- Evidence -->
+                        <div class="card grid-full">
+                            <div class="card-header">
+                                <span class="card-title"><i class="fas fa-quote-left" style="margin-right:6px;"></i>
+                                    Evidence & Source Snippets</span>
+                                <button class="btn btn-ghost btn-sm" id="toggleEvidence"><i
+                                        class="fas fa-chevron-down"></i></button>
+                            </div>
+                            <div id="evidenceContent"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ── VIEW: UPLOAD ──────────────────────────────── -->
+            <section class="view" id="view-upload">
+                <div style="max-width:720px;margin:0 auto;">
+                    <h2 style="font-size:1.4rem;font-weight:700;margin-bottom:4px;">Document Analysis</h2>
+                    <p style="color:var(--text-secondary);font-size:0.85rem;margin-bottom:24px;">Paste financial text or
+                        upload a document for AI-powered analysis.</p>
+
+                    <div class="card" style="margin-bottom:20px;">
+                        <label
+                            style="font-size:0.78rem;font-weight:600;color:var(--text-secondary);display:block;margin-bottom:8px;">Financial
+                            Content</label>
+                        <textarea class="form-textarea" id="inputText"
+                            placeholder="Paste earnings reports, market research, news articles, or filings..."
+                            rows="8"></textarea>
+                        <button class="btn btn-primary" style="margin-top:12px;width:100%;" id="analyzeBtn">
+                            <i class="fas fa-bolt"></i> Analyze Text
+                        </button>
+                    </div>
+
+                    <div class="card" style="margin-bottom:20px;">
+                        <label
+                            style="font-size:0.78rem;font-weight:600;color:var(--text-secondary);display:block;margin-bottom:8px;">Upload
+                            Document</label>
+                        <div class="upload-zone" id="uploadArea">
+                            <div class="upload-zone-icon"><i class="fas fa-cloud-arrow-up"></i></div>
+                            <div class="upload-zone-text">Drag & drop or click to select</div>
+                            <div class="upload-zone-sub">TXT, PDF - Max 10MB</div>
+                            <input type="file" id="fileInput" class="hidden" accept=".txt,.pdf">
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <label
+                            style="font-size:0.78rem;font-weight:600;color:var(--text-secondary);display:block;margin-bottom:8px;">
+                            <i class="fas fa-chart-line" style="color:var(--warning);margin-right:4px;"></i> Stock CSV
+                            (Optional)
+                        </label>
+                        <div class="upload-zone stock" id="stockUploadArea">
+                            <div class="upload-zone-icon"><i class="fas fa-arrow-trend-up"></i></div>
+                            <div class="upload-zone-text">Upload stock price CSV</div>
+                            <div class="upload-zone-sub">Date, Open, High, Low, Close, Volume</div>
+                            <input type="file" id="stockFileInput" class="hidden" accept=".csv">
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ── VIEW: STOCK ────────────────────────────────── -->
+            <section class="view" id="view-stock">
+                <div style="max-width:720px;margin:0 auto;">
+                    <h2 style="font-size:1.4rem;font-weight:700;margin-bottom:4px;">Stock Technical Analysis</h2>
+                    <p style="color:var(--text-secondary);font-size:0.85rem;margin-bottom:24px;">Upload a CSV with OHLCV
+                        data for SMA, RSI, MACD, and Bollinger Band analysis.</p>
+
+                    <div class="card" style="margin-bottom:20px;">
+                        <div class="upload-zone stock" id="stockUploadArea2">
+                            <div class="upload-zone-icon"><i class="fas fa-arrow-trend-up"></i></div>
+                            <div class="upload-zone-text">Upload stock price CSV</div>
+                            <div class="upload-zone-sub">Required: Date, Open, High, Low, Close, Volume</div>
+                            <input type="file" id="stockFileInput2" class="hidden" accept=".csv">
+                        </div>
+                    </div>
+
+                    <div class="card hidden" id="stockResultsCard">
+                        <div class="card-header">
+                            <span class="card-title"><i class="fas fa-chart-candlestick"></i> Analysis Results</span>
+                        </div>
+                        <div id="stockResultsContent"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ── VIEW: CHAT ──────────────────────────────────── -->
+            <section class="view" id="view-chat">
+                <div class="chat-container">
+                    <div class="chat-messages" id="chatMessagesMain">
+                        <div class="chat-msg assistant">
+                            <p style="font-size:0.85rem;">👋 Welcome! I'm your AI financial research assistant. Analyze
+                                a document first, then ask me questions about it. I'll ground my answers in the source
+                                text.</p>
+                        </div>
+                    </div>
+                    <div class="typing-indicator hidden" id="typingMain"><span></span><span></span><span></span></div>
+                    <div class="chat-input-area">
+                        <input type="text" class="form-input" id="chatInputMain"
+                            placeholder="Ask about the analyzed document...">
+                        <button class="btn btn-primary" id="sendChatMain"><i class="fas fa-paper-plane"></i></button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ── VIEW: EXPORT ────────────────────────────────── -->
+            <section class="view" id="view-export">
+                <div style="max-width:520px;margin:0 auto;">
+                    <h2 style="font-size:1.4rem;font-weight:700;margin-bottom:4px;">Export Reports</h2>
+                    <p style="color:var(--text-secondary);font-size:0.85rem;margin-bottom:24px;">Download your analysis
+                        as a structured report.</p>
+
+                    <div class="card" style="margin-bottom:16px;cursor:pointer;" id="exportPdfCard">
+                        <div style="display:flex;align-items:center;gap:16px;">
+                            <div
+                                style="width:48px;height:48px;border-radius:12px;background:var(--danger-bg);display:flex;align-items:center;justify-content:center;">
+                                <i class="fas fa-file-pdf" style="font-size:1.2rem;color:var(--danger);"></i>
+                            </div>
+                            <div>
+                                <div style="font-weight:600;font-size:0.9rem;">PDF Report</div>
+                                <div style="font-size:0.75rem;color:var(--text-muted);">Complete analysis with charts
+                                    and formatting</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card" style="cursor:pointer;" id="exportCsvCard">
+                        <div style="display:flex;align-items:center;gap:16px;">
+                            <div
+                                style="width:48px;height:48px;border-radius:12px;background:var(--success-bg);display:flex;align-items:center;justify-content:center;">
+                                <i class="fas fa-file-csv" style="font-size:1.2rem;color:var(--success);"></i>
+                            </div>
+                            <div>
+                                <div style="font-weight:600;font-size:0.9rem;">CSV Data</div>
+                                <div style="font-size:0.75rem;color:var(--text-muted);">Raw data for spreadsheets and
+                                    further analysis</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <p style="font-size:0.72rem;color:var(--text-muted);margin-top:16px;text-align:center;"
+                        id="exportStatus">Run an analysis first to enable exports.</p>
+                </div>
+            </section>
+
+        </div>
+    </div>
+
+    <!-- ═══════════════════ CHAT FAB ═══════════════════ -->
+    <button class="chat-fab" id="chatFab" title="AI Assistant"><i class="fas fa-robot"></i></button>
+
+    <!-- ═══════════════════ CHAT OVERLAY ═══════════════════ -->
+    <div class="chat-overlay hidden" id="chatOverlay">
+        <div class="chat-overlay-header">
+            <h3><i class="fas fa-robot" style="margin-right:6px;color:var(--accent);"></i> AI Assistant</h3>
+            <button class="chat-overlay-close" id="closeChatOverlay"><i class="fas fa-xmark"></i></button>
+        </div>
+        <div class="chat-overlay-body" id="chatMessagesOverlay">
+            <div class="chat-msg assistant">
+                <p style="font-size:0.82rem;">Hi! Ask questions about your analyzed document.</p>
+            </div>
+        </div>
+        <div class="typing-indicator hidden" id="typingOverlay" style="margin:0 12px;">
+            <span></span><span></span><span></span></div>
+        <div class="chat-overlay-input">
+            <input type="text" class="form-input" id="chatInputOverlay" placeholder="Type a message...">
+            <button class="btn btn-primary btn-sm" id="sendChatOverlay"><i class="fas fa-paper-plane"></i></button>
+        </div>
+    </div>
+
+    <!-- ═══════════════════ PROGRESS OVERLAY ═══════════════════ -->
+    <div class="progress-overlay hidden" id="progressOverlay">
+        <div class="progress-card">
+            <div class="progress-spinner"></div>
+            <div style="font-weight:600;margin-bottom:8px;" id="progressText">Analyzing document...</div>
+            <div style="width:240px;">
+                <div class="progress-track">
+                    <div class="progress-fill" id="progressBar" style="width:0%"></div>
+                </div>
+            </div>
+            <div style="font-size:0.72rem;color:var(--text-muted);margin-top:8px;" id="progressSub">This may take 30-60
+                seconds</div>
+        </div>
+    </div>
+
+    <!-- ═══════════════════ TOAST ═══════════════════ -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Hidden state -->
+    <input type="hidden" id="currentSessionId" value="">
+
+    <script src="script.js?v=20260327-pro"></script>
+</body>
+
+</html>

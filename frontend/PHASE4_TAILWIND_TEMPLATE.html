@@ -1,0 +1,309 @@
+<!-- Phase 4: Tailwind CSS Template
+     Add this template to index.html to replace inline CSS
+     Key changes:
+     1. Add Tailwind CDN to <head>
+     2. Replace all inline style attributes with class-based utilities
+     3. Add responsive mobile layout with md breakpoints
+     4. Implement gradient backgrounds and smooth transitions
+-->
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Financial Research Copilot</title>
+    
+    <!-- Tailwind CSS CDN (Phase 4) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Plotly for charts -->
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#2E86AB',
+                        secondary: '#A23B72',
+                        success: '#06A77D',
+                        warning: '#F18F01',
+                        danger: '#C1121F',
+                        neutral: '#F5F5F5',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        'card': '0 4px 6px rgba(0, 0, 0, 0.07)',
+                        'hover': '0 10px 25px rgba(0, 0, 0, 0.1)',
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        .gradient-primary {
+            background: linear-gradient(135deg, #2E86AB 0%, #A23B72 100%);
+        }
+        .gradient-success {
+            background: linear-gradient(135deg, #06A77D 0%, #2E86AB 100%);
+        }
+        .gradient-warning {
+            background: linear-gradient(135deg, #F18F01 0%, #C1121F 100%);
+        }
+        .transition-smooth {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .card-hover:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+        }
+    </style>
+</head>
+<body class="bg-neutral font-sans">
+    <!-- Header -->
+    <header class="sticky top-0 z-50 bg-white border-b border-gray-200 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex justify-between items-center">
+                <div>
+                    <h1 class="text-2xl font-bold text-primary">📊 Financial Research Copilot</h1>
+                    <p class="text-sm text-gray-600">AI-powered investment analysis</p>
+                </div>
+                <div class="hidden md:flex gap-4">
+                    <button class="px-4 py-2 text-gray-700 hover:text-primary transition-smooth">
+                        Docs
+                    </button>
+                    <button class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-blue-700 transition-smooth">
+                        Settings
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <!-- Upload Section -->
+        <section class="mb-8">
+            <div class="gradient-primary rounded-lg p-8 text-white shadow-card">
+                <h2 class="text-2xl font-bold mb-4">Analyze Your Document</h2>
+                <p class="text-lg opacity-90 mb-6">Upload a financial document, article, or earnings report for instant analysis</p>
+                
+                <div class="flex flex-col md:flex-row gap-4">
+                    <input 
+                        type="file" 
+                        id="documentInput" 
+                        class="flex-1 px-4 py-3 bg-white bg-opacity-20 text-white placeholder-white placeholder-opacity-75 rounded-lg focus:outline-none focus:ring-2 focus:ring-white"
+                        placeholder="Select document (PDF, Word, Text)"
+                    />
+                    <button 
+                        id="analyzeButton"
+                        class="px-6 py-3 bg-white text-primary font-semibold rounded-lg hover:bg-gray-100 transition-smooth"
+                    >
+                        🚀 Analyze
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Loading Indicator -->
+        <div id="loadingIndicator" class="hidden mb-8">
+            <div class="bg-blue-50 border-l-4 border-primary p-4 rounded">
+                <div class="flex items-center gap-3">
+                    <div class="animate-spin h-5 w-5 text-primary border-2 border-primary border-t-transparent rounded-full"></div>
+                    <p class="text-primary font-medium">Analyzing document... This may take a minute</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results Grid (Tailwind Grid Layout) -->
+        <div id="resultsContainer" class="hidden grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            
+            <!-- 1. Combined Insight Card -->
+            <div class="card-hover bg-white rounded-lg shadow-card p-6 border-l-4 border-primary">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-bold text-gray-800">Overall Insight</h3>
+                    <span class="text-2xl">🎯</span>
+                </div>
+                <p id="combinedInsight" class="text-gray-700 text-sm leading-relaxed mb-4">
+                    Waiting for analysis...
+                </p>
+                <div id="insightBadge" class="inline-block bg-gray-100 px-3 py-1 rounded-full text-xs font-semibold text-gray-700">
+                    Processing
+                </div>
+            </div>
+
+            <!-- 2. Summary Card -->
+            <div class="card-hover bg-white rounded-lg shadow-card p-6 border-l-4 border-blue-500">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-bold text-gray-800">Summary</h3>
+                    <span class="text-2xl">📄</span>
+                </div>
+                <p id="summary" class="text-gray-700 text-sm leading-relaxed mb-4 line-clamp-4">
+                    Waiting for analysis...
+                </p>
+                <button class="text-blue-500 text-xs font-semibold hover:text-blue-700">Expand →</button>
+            </div>
+
+            <!-- 3. Sentiment Card -->
+            <div class="card-hover bg-white rounded-lg shadow-card p-6 border-l-4 border-green-500">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-bold text-gray-800">Sentiment</h3>
+                    <span class="text-2xl">😊</span>
+                </div>
+                <div id="sentimentContent" class="space-y-2">
+                    <p class="text-gray-700 text-sm">Analyzing text sentiment...</p>
+                </div>
+                <div id="sentimentBadge" class="mt-4 inline-block bg-green-100 text-green-700 px-3 py-1 rounded-full text-xs font-semibold">
+                    Pending
+                </div>
+            </div>
+
+            <!-- 4. Emotions Card -->
+            <div class="card-hover bg-white rounded-lg shadow-card p-6 border-l-4 border-purple-500">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-bold text-gray-800">Emotions</h3>
+                    <span class="text-2xl">❤️</span>
+                </div>
+                <div id="emotionsContent" class="space-y-1">
+                    <p class="text-gray-700 text-sm">Detecting emotional tone...</p>
+                </div>
+            </div>
+
+            <!-- 5. Risk Flags Card -->
+            <div class="card-hover bg-white rounded-lg shadow-card p-6 border-l-4 border-danger">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-bold text-gray-800">⚠️ Risk Flags</h3>
+                    <span id="riskBadge" class="text-xs font-bold text-white bg-danger px-2 py-1 rounded">ANALYZING</span>
+                </div>
+                <div id="riskContent" class="space-y-2 max-h-40 overflow-y-auto">
+                    <p class="text-gray-700 text-sm">Scanning for risk indicators...</p>
+                </div>
+            </div>
+
+            <!-- 6. Trading Signal Card (Hero Gradient) -->
+            <div class="card-hover bg-white rounded-lg shadow-card p-6 border-l-4 border-warning md:col-span-2 lg:col-span-1">
+                <div class="gradient-primary text-white p-6 rounded-lg mb-4">
+                    <h3 class="text-lg font-bold mb-2">Trading Signal</h3>
+                    <p id="signalRecommendation" class="text-3xl font-bold">ANALYZING</p>
+                    <p id="signalScore" class="text-sm opacity-90">Score: --</p>
+                </div>
+                <div id="signalDetails" class="text-xs text-gray-600 space-y-1">
+                    <p>Loading signal data...</p>
+                </div>
+            </div>
+
+            <!-- 7. Technical Analysis Card -->
+            <div class="card-hover bg-white rounded-lg shadow-card p-6 border-l-4 border-indigo-500">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-bold text-gray-800">Technical</h3>
+                    <span class="text-2xl">📈</span>
+                </div>
+                <div id="technicalContent" class="space-y-2 text-sm">
+                    <p class="text-gray-700">Loading indicators...</p>
+                </div>
+            </div>
+
+            <!-- 8. Evidence Card -->
+            <div class="card-hover bg-white rounded-lg shadow-card p-6 border-l-4 border-gray-500">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-bold text-gray-800">Evidence</h3>
+                    <span class="text-2xl">🔗</span>
+                </div>
+                <div id="evidenceContent" class="space-y-2 max-h-40 overflow-y-auto text-xs">
+                    <p class="text-gray-700">Retrieving evidence sources...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Section -->
+        <div id="chartsContainer" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+            <div class="bg-white rounded-lg shadow-card p-6">
+                <h3 class="text-lg font-bold text-gray-800 mb-4">Technical Indicators</h3>
+                <div id="technicalChart" class="w-full" style="min-height: 400px;"></div>
+            </div>
+            <div class="bg-white rounded-lg shadow-card p-6">
+                <h3 class="text-lg font-bold text-gray-800 mb-4">Sentiment Timeline</h3>
+                <div id="sentimentTimeline" class="w-full" style="min-height: 400px;"></div>
+            </div>
+        </div>
+
+        <!-- Chat Widget (Phase 4) -->
+        <div id="chatWidget" class="fixed bottom-6 right-6 w-96 h-96 bg-white rounded-lg shadow-lg flex flex-col hidden md:flex">
+            <div class="bg-primary text-white p-4 rounded-t-lg flex justify-between items-center">
+                <h4 class="font-bold">💬 Ask Questions</h4>
+                <button id="closeChatWidget" class="text-lg hover:opacity-70">×</button>
+            </div>
+            <div id="chatHistory" class="flex-1 overflow-y-auto p-4 space-y-3 bg-gray-50">
+                <p class="text-xs text-gray-500">Chat history appears here...</p>
+            </div>
+            <div class="border-t p-3 flex gap-2">
+                <input 
+                    type="text" 
+                    id="chatInput" 
+                    placeholder="Ask about the analysis..." 
+                    class="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                />
+                <button id="sendChatButton" class="px-4 py-2 bg-primary text-white rounded text-sm font-semibold hover:bg-blue-700">
+                    Send
+                </button>
+            </div>
+        </div>
+
+        <!-- Export Options -->
+        <div id="exportSection" class="hidden flex flex-wrap gap-3 justify-center mb-8">
+            <button class="px-6 py-3 bg-gray-100 text-gray-800 rounded-lg hover:bg-gray-200 transition-smooth font-semibold flex items-center gap-2">
+                📥 Export PDF
+            </button>
+            <button class="px-6 py-3 bg-gray-100 text-gray-800 rounded-lg hover:bg-gray-200 transition-smooth font-semibold flex items-center gap-2">
+                📊 Export CSV
+            </button>
+            <button id="openChatWidget" class="px-6 py-3 bg-primary text-white rounded-lg hover:bg-blue-700 transition-smooth font-semibold flex items-center gap-2">
+                💬 Open Chat
+            </button>
+        </div>
+
+        <!-- Disclaimers Section -->
+        <section id="disclaimersSection" class="hidden bg-red-50 border-l-4 border-danger rounded-lg p-6">
+            <h3 class="text-lg font-bold text-danger mb-3">⚠️ Important Disclaimers</h3>
+            <div id="disclaimersContent" class="space-y-2 text-sm text-gray-700">
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-gray-900 text-gray-400 py-8 mt-16">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-sm">
+            <p>Financial Research Copilot • Educational purposes only • Not financial advice</p>
+        </div>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>
+
+<!-- 
+PHASE 4 IMPLEMENTATION CHECKLIST:
+
+✓ Replace inline styles with Tailwind classes
+✓ Add responsive grid layout (1 col mobile, 2 col tablet, 4 col desktop)
+✓ Add card hover effects (elevation and shadow)
+✓ Add gradient backgrounds for key sections
+✓ Add color-coded badges for sentiment/risk/signal
+✓ Implement floating chat widget (bottom-right)
+✓ Add animated loading spinner
+✓ Add disclaimer banner styling
+✓ Make footer sticky at bottom
+✓ Add smooth transitions throughout
+
+NEXT STEPS:
+1. Load this template into index.html
+2. Update script.js to populate new card layouts
+3. Update card styling triggers in JavaScript (async/sentiment/risk updates)
+4. Wire chat widget to /api/chat endpoint
+5. Test responsive design on mobile
+-->
